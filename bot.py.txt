@@ -1,0 +1,879 @@
+`python
+from rubika import Bot, InlineKeyboard, InlineKeyboardButton
+import random
+import json
+import os
+from datetime import datetime, timedelta
+import threading
+import time
+
+TOKEN = CBDHHA0LLTZWLPKLFIKNYRWEIMKHHXMITEGLXMMYUCDJCCHMAUAYYDDZNLEFHOVR
+CHANNEL_ID = @World_War_Z_1
+ADMIN_CODE = "00000"
+
+bot = Bot(TOKEN)
+
+DB_FILE = "wwz_game_data.json"
+
+# ==================== دیتابیس ====================
+def load_data():
+    if os.path.exists(DB_FILE):
+        with open(DB_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return {
+        "players": {},
+        "last_daily_reset": "",
+        "last_oil_reset": "",
+        "game_start_date": None,
+        "game_active": False,
+        "cargo_flights": [],
+        "exchange_rate": 2,
+        "used_codes": [],
+        "kicked_countries": [],
+        "champion": None,
+        "champion_announced": False
+    }
+
+def save_data(data):
+    with open(DB_FILE, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=4)
+
+data = load_data()
+
+def generate_unique_code():
+    while True:
+        code = str(random.randint(10000, 99999))
+        if code not in data["used_codes"] and code != ADMIN_CODE:
+            data["used_codes"].append(code)
+            save_data(data)
+            return code
+# ==================== ۳۰ کشور با قدرت‌های ویژه ====================
+# کشورهای قدرتمند: آمریکا، روسیه، ایران، فرانسه، چین
+COUNTRIES = {
+    "🇺🇸 آمریکا": {"gold_mine": 20, "population": 3000000, "dollars": 2000, "income_daily": 500000, "special": True, "code": generate_unique_code()},
+    "🇩🇪 آلمان": {"gold_mine": 15, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇷🇺 روسیه": {"gold_mine": 22, "population": 3000000, "dollars": 2000, "income_daily": 500000, "special": True, "code": generate_unique_code()},
+    "🇬🇧 انگلیس": {"gold_mine": 14, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇫🇷 فرانسه": {"gold_mine": 18, "population": 3000000, "dollars": 2000, "income_daily": 500000, "special": True, "code": generate_unique_code()},
+    "🇯🇵 ژاپن": {"gold_mine": 12, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇨🇳 چین": {"gold_mine": 25, "population": 3000000, "dollars": 2000, "income_daily": 500000, "special": True, "code": generate_unique_code()},
+    "🇮🇹 ایتالیا": {"gold_mine": 11, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇮🇷 ایران": {"gold_mine": 18, "population": 3000000, "dollars": 2000, "income_daily": 500000, "special": True, "code": generate_unique_code()},
+    "🇸🇦 عربستان": {"gold_mine": 16, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇹🇷 ترکیه": {"gold_mine": 13, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇰🇷 کره جنوبی": {"gold_mine": 15, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇰🇵 کره شمالی": {"gold_mine": 8, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇮🇳 هند": {"gold_mine": 17, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇧🇷 برزیل": {"gold_mine": 14, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇦🇷 آرژانتین": {"gold_mine": 10, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇨🇦 کانادا": {"gold_mine": 16, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇦🇺 استرالیا": {"gold_mine": 15, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇪🇸 اسپانیا": {"gold_mine": 11, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇳🇱 هلند": {"gold_mine": 10, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇸🇪 سوئد": {"gold_mine": 12, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇳🇴 نروژ": {"gold_mine": 10, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇵🇱 لهستان": {"gold_mine": 9, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇺🇦 اوکراین": {"gold_mine": 8, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇪🇬 مصر": {"gold_mine": 9, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇿🇦 آفریقای جنوبی": {"gold_mine": 10, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇲🇽 مکزیک": {"gold_mine": 11, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇵🇰 پاکستان": {"gold_mine": 9, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇮🇶 عراق": {"gold_mine": 8, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()},
+    "🇻🇪 ونزوئلا": {"gold_mine": 10, "population": 2000000, "dollars": 1000, "income_daily": 300, "special": False, "code": generate_unique_code()}
+}
+# ==================== فروشگاه ====================
+SHOP_ITEMS = {
+    "soldier_basic": {"name": "👨‍✈️ سرباز پیاده (۱۰۰۰ نفر)", "price": 50, "power": {"land": 15}, "population_cost": 1000, "fuel_cost": 0, "attack_icon": "👨‍✈️", "category": "زمینی"},
+    "soldier_elite": {"name": "🎖️ تکاور ویژه (۲۰۰ نفر)", "price": 80, "power": {"land": 25}, "population_cost": 200, "fuel_cost": 0, "attack_icon": "🎖️", "category": "زمینی"},
+    "soldier_commando": {"name": "💀 کماندوی مرگ (۵۰ نفر)", "price": 120, "power": {"land": 45}, "population_cost": 50, "fuel_cost": 0, "attack_icon": "💀", "category": "زمینی"},
+    "tank_light": {"name": "🚙 تانک سبک (۵ دستگاه)", "price": 150, "power": {"land": 35, "armor": 20}, "tanks": 5, "population_cost": 150, "fuel_cost": 5, "attack_icon": "🚙", "category": "زمینی"},
+    "tank_heavy": {"name": "🚀 تانک سنگین (۳ دستگاه)", "price": 300, "power": {"land": 65, "armor": 45}, "tanks": 3, "population_cost": 250, "fuel_cost": 10, "attack_icon": "🚀", "category": "زمینی"},
+    "tank_abrams": {"name": "💪 تانک آبرامز (۲ دستگاه)", "price": 500, "power": {"land": 100, "armor": 80}, "tanks": 2, "population_cost": 300, "fuel_cost": 15, "attack_icon": "💪", "category": "زمینی"},
+    "jet_light": {"name": "✈️ جت سبک (۳ فروند)", "price": 250, "power": {"air": 55, "speed": 60}, "jets": 3, "population_cost": 40, "fuel_cost": 20, "attack_icon": "✈️", "category": "هوایی"},
+    "jet_heavy": {"name": "✈️ جت پیشرفته (۱ فروند)", "price": 400, "power": {"air": 90, "speed": 85}, "jets": 1, "population_cost": 30, "fuel_cost": 30, "attack_icon": "✈️", "category": "هوایی"},
+    "jet_raptor": {"name": "🦅 جت رپتور (۱ فروند)", "price": 600, "power": {"air": 130, "speed": 100}, "jets": 1, "population_cost": 35, "fuel_cost": 40, "attack_icon": "🦅", "category": "هوایی"},
+    "bomber_b52": {"name": "💣 بمب‌افکن B-52 (۱ فروند)", "price": 550, "power": {"air": 110, "bomb": 150}, "bombers": 1, "population_cost": 50, "fuel_cost": 50, "attack_icon": "💣", "category": "هوایی"},
+    "bomber_b2": {"name": "🦇 بمب‌افکن B-2 (۱ فروند)", "price": 800, "power": {"air": 160, "bomb": 220, "stealth": 100}, "bombers": 1, "population_cost": 60, "fuel_cost": 70, "attack_icon": "🦇", "category": "هوایی"},
+    "drone_scout": {"name": "🛸 پهپاد شناسایی (۱۰ عدد)", "price": 80, "power": {"drone": 30, "vision": 40}, "drones": 10, "population_cost": 10, "fuel_cost": 2, "attack_icon": "🛸", "category": "هوایی"},
+    "drone_attack": {"name": "🛸 پهپاد تهاجمی (۵ عدد)", "price": 180, "power": {"drone": 60, "attack": 50}, "drones": 5, "population_cost": 15, "fuel_cost": 5, "attack_icon": "🛸", "category": "هوایی"},
+    "drone_stealth": {"name": "👻 پهپاد مخفی (۳ عدد)", "price": 350, "power": {"drone": 90, "stealth": 80}, "drones": 3, "population_cost": 20, "fuel_cost": 8, "attack_icon": "👻", "category": "هوایی"},
+    "missile_short": {"name": "🚀 موشک کوتاه‌برد (۱۵ عدد)", "price": 200, "power": {"missile": 40, "range": 20}, "missiles": 15, "population_cost": 80, "fuel_cost": 0, "attack_icon": "🚀", "category": "موشکی"},
+    "missile_cruise": {"name": "🎯 موشک کروز (۸ عدد)", "price": 350, "power": {"missile": 70, "range": 50, "precision": 60}, "missiles": 8, "population_cost": 90, "fuel_cost": 0, "attack_icon": "🎯", "category": "موشکی"},
+    "missile_icbm": {"name": "☢️ موشک ICBM (۳ عدد)", "price": 600, "power": {"missile": 120, "range": 100}, "missiles": 3, "population_cost": 120, "fuel_cost": 0, "attack_icon": "☢️", "category": "موشکی"},
+    "air_defense_light": {"name": "🛡️ پدافند سبک (۳ سامانه)", "price": 200, "power": {"defense": 30, "anti_air": 35}, "air_defense": 3, "population_cost": 150, "fuel_cost": 3, "attack_icon": "🛡️", "category": "پدافندی"},
+    "air_defense_patriot": {"name": "🛡️ پاتریوت (۲ سامانه)", "price": 400, "power": {"defense": 60, "anti_air": 70}, "air_defense": 2, "population_cost": 200, "fuel_cost": 5, "attack_icon": "🛡️", "category": "پدافندی"},
+    "air_defense_s400": {"name": "🛡️ S-400 (۱ سامانه)", "price": 600, "power": {"defense": 100, "anti_air": 110}, "air_defense": 1, "population_cost": 250, "fuel_cost": 8, "attack_icon": "🛡️", "category": "پدافندی"},
+    "navy_light": {"name": "🚤 قایق تندرو (۵ فروند)", "price": 150, "power": {"naval": 35, "speed": 50}, "ships": 5, "population_cost": 80, "fuel_cost": 10, "attack_icon": "🚤", "category": "دریایی"},
+    "navy_destroyer": {"name": "🚢 ناوشکن (۱ فروند)", "price": 450, "power": {"naval": 90, "anti_air": 40, "anti_ship": 80}, "ships": 1, "population_cost": 300, "fuel_cost": 30, "attack_icon": "🚢", "category": "دریایی"},
+    "navy_carrier": {"name": "🛳️ ناو هواپیمابر (۱ فروند)", "price": 1000, "power": {"naval": 180, "air_support": 100, "anti_ship": 120}, "ships": 1, "population_cost": 500, "fuel_cost": 60, "attack_icon": "🛳️", "category": "دریایی"},
+    "cargo_small": {"name": "✈️ ترابری سبک (۱ فروند)", "price": 120, "power": {"cargo": 1}, "cargo_planes": 1, "population_cost": 10, "fuel_cost": 15, "attack_icon": "📦", "category": "ترابری"},
+    "cargo_large": {"name": "✈️ ترابری سنگین (۱ فروند)", "price": 250, "power": {"cargo": 1, "capacity": 2}, "cargo_planes": 2, "population_cost": 20, "fuel_cost": 25, "attack_icon": "📦", "category": "ترابری"},
+    "gold_mine_1": {"name": "⛏️ معدن طلا سطح ۱", "price": 300, "power": {"income_gold": 8}, "population_cost": 500, "fuel_cost": 0, "attack_icon": "⛏️", "category": "اقتصادی"},
+    "gold_mine_2": {"name": "⛏️ معدن طلا سطح ۲", "price": 600, "power": {"income_gold": 18}, "population_cost": 800, "fuel_cost": 0, "attack_icon": "⛏️", "category": "اقتصادی"},
+    "gold_mine_3": {"name": "⛏️ معدن طلا سطح ۳", "price": 1000, "power": {"income_gold": 30}, "population_cost": 1000, "fuel_cost": 0, "attack_icon": "⛏️", "category": "اقتصادی"},
+    "oil_refinery_1": {"name": "🏭 پالایشگاه سطح ۱", "price": 400, "power": {"income_oil": 15}, "population_cost": 600, "fuel_cost": 0, "attack_icon": "🏭", "category": "اقتصادی"},
+    "oil_refinery_2": {"name": "🏭 پالایشگاه سطح ۲", "price": 700, "power": {"income_oil": 35}, "population_cost": 800, "fuel_cost": 0, "attack_icon": "🏭", "category": "اقتصادی"},
+    "oil_refinery_3": {"name": "🏭 پالایشگاه سطح ۳", "price": 1200, "power": {"income_oil": 60}, "population_cost": 1000, "fuel_cost": 0, "attack_icon": "🏭", "category": "اقتصادی"},
+    "factory": {"name": "🏗️ کارخانه صنعتی", "price": 500, "power": {"income_dollar": 40}, "population_cost": 1000, "fuel_cost": 0, "attack_icon": "🏗️", "category": "اقتصادی"},
+    "bank": {"name": "🏦 بانک مرکزی", "price": 800, "power": {"income_dollar": 70}, "population_cost": 800, "fuel_cost": 0, "attack_icon": "🏦", "category": "اقتصادی"},
+}
+def total_power(p):
+    return (p.get("land_power", 0) + p.get("air_power", 0) + p.get("naval_power", 0) + 
+            p.get("missile_power", 0) + p.get("drone_power", 0) + p.get("bomb_power", 0))
+
+def calculate_total_fuel_needed(player):
+    total_fuel = 0
+    for item_key in player.get("items", []):
+        item = SHOP_ITEMS.get(item_key)
+        if item:
+            total_fuel += item.get("fuel_cost", 0)
+    return total_fuel
+
+def is_peace_period():
+    if data["game_start_date"] is None or not is_game_active():
+        return True
+    start = datetime.strptime(data["game_start_date"], "%Y-%m-%d")
+    return (datetime.now() - start).days < 3
+
+def days_until_war():
+    if data["game_start_date"] is None or not is_game_active():
+        return 3
+    start = datetime.strptime(data["game_start_date"], "%Y-%m-%d")
+    return max(0, 3 - (datetime.now() - start).days)
+
+def is_game_active():
+    return data.get("game_active", False)
+
+def get_champion():
+    alive = [p for p in data["players"].values() if p["alive"]]
+    if len(alive) == 1:
+        return alive[0]["country"]
+    return None
+
+def main_menu(player):
+    if not is_game_active():
+        return InlineKeyboard([
+            [InlineKeyboardButton("📦 دارایی‌ها", callback="inventory")],
+            [InlineKeyboardButton("⏳ منتظر شروع بازی...", callback="waiting")]
+        ])
+buttons = [
+        [InlineKeyboardButton("⚔️ حمله", callback="attack")],
+        [InlineKeyboardButton("🛒 فروشگاه", callback="shop")],
+        [InlineKeyboardButton("💱 تبدیل طلا به دلار", callback="exchange")],
+        [InlineKeyboardButton("📦 دارایی‌ها", callback="inventory")],
+        [InlineKeyboardButton("📜 بیانیه", callback="announce")],
+        [InlineKeyboardButton("✈️ ارسال کارگو", callback="send_cargo")],
+        [InlineKeyboardButton("🌍 نقشه جهان", callback="world")],
+        [InlineKeyboardButton("🏆 رتبه‌بندی", callback="rankings")]
+    ]
+    if player.get("oil", 0) > 0:
+        buttons.append([InlineKeyboardButton("🛢 فروش نفت", callback="sell_oil")])
+    return InlineKeyboard(buttons)
+
+def get_country_status(country_name):
+    if country_name in data.get("kicked_countries", []):
+        return "🚫 اخراج شد"
+    for p in data["players"].values():
+        if p["country"] == country_name:
+            if not p["alive"]:
+                return "💀 فتح شد"
+            return "🟢 آنلاین"
+    return "⚪ خالی"
+
+def send_country_status_report():
+    msg = "📋 گزارش وضعیت کشورها 📋\n═" + "═" * 30 + "\n\n"
+    for country in COUNTRIES.keys():
+        status = get_country_status(country)
+        msg += f"{country}: {status}\n"
+    msg += "\n" + "═" * 30 + f"\n🟢 آنلاین | 💀 فتح شد | 🚫 اخراج | ⚪ خالی"
+    bot.send_message(CHANNEL_ID, msg)
+# ==================== پنل ادمین ====================
+def show_admin_panel(chat_id):
+    all_players = data["players"]
+    filled_countries = len(all_players)
+    total_countries = len(COUNTRIES)
+    kicked = len(data.get("kicked_countries", []))
+    champion = get_champion()
+    
+    msg = "🔐 پنل مدیریت جنگ جهانی Z\n═" + "═" * 35 + "\n\n"
+    msg += f"🎮 وضعیت بازی: {'🟢 فعال' if is_game_active() else '🔴 غیرفعال'}\n"
+    msg += f"🌍 کشورهای پر شده: {filled_countries} از {total_countries}\n"
+    msg += f"🚫 اخراجی: {kicked}\n"
+    
+    if champion:
+        announced = data.get("champion_announced", False)
+        msg += f"👑 قهرمان: {champion} {'✅ اعلام شد' if announced else '⏳ اعلام نشده'}\n"
+    
+    if is_peace_period() and is_game_active():
+        msg += f"🕊️ صلح: {days_until_war()} روز\n"
+    elif is_game_active():
+        msg += "⚔️ جنگ آزاد!\n"
+    
+    msg += "\n📋 لیست کشورها و کدها:\n"
+    for country, info in COUNTRIES.items():
+        special = " ⭐ قدرتمند" if info["special"] else ""
+        used = " (استفاده شده)" if country in [p["country"] for p in all_players.values()] else ""
+        msg += f"{country}: {info['code']}{special}{used}\n"
+buttons = [
+        [InlineKeyboardButton("▶️ شروع بازی" if not is_game_active() else "⏸️ توقف بازی", callback="admin_toggle_game")],
+        [InlineKeyboardButton("🔄 بروزرسانی", callback="admin_refresh")],
+        [InlineKeyboardButton("📊 ارسال گزارش روزانه", callback="admin_report")],
+        [InlineKeyboardButton("📋 ارسال وضعیت کشورها", callback="admin_status_report")],
+        [InlineKeyboardButton("🎁 افزودن رایگان تجهیزات", callback="admin_gift")],
+        [InlineKeyboardButton("💰 پرداخت پول به کشور", callback="admin_pay")],
+        [InlineKeyboardButton("🚫 اخراج کشور", callback="admin_kick")],
+        [InlineKeyboardButton("🔄 بازنشانی کامل بازی", callback="admin_reset_game")],
+        [InlineKeyboardButton("🔑 تغییر کد کشور", callback="admin_change_code")]
+    ]if champion and not data.get("champion_announced", False):
+        buttons.append([InlineKeyboardButton("👑 اعلام قهرمان", callback="admin_announce_champion")])
+    
+    keyboard = InlineKeyboard(buttons)
+    bot.send_message(chat_id, msg, keyboard=keyboard)
+
+admin_gift_state = {}
+admin_pay_state = {}
+admin_change_code_state = {}
+
+def show_gift_country_selection(chat_id):
+    alive_players = {uid: p for uid, p in data["players"].items() if p["alive"]}
+    if not alive_players:
+        bot.send_message(chat_id, "❌ هیچ کشور فعالی وجود نداره!")
+return
+    keyboard = InlineKeyboard([
+        [InlineKeyboardButton(f"{p['country']}", callback=f"gift_country_{uid}")]
+        for uid, p in alive_players.items()
+    ] + [[InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")]])
+    bot.send_message(chat_id, "🎁 افزودن رایگان تجهیزات\n\nکشور مورد نظر رو انتخاب کن:", keyboard=keyboard)
+
+def show_gift_items(chat_id, target_id):
+    admin_gift_state[chat_id] = target_id
+    target = data["players"].get(target_id)
+    if not target:
+        bot.send_message(chat_id, "❌ کشور پیدا نشد!")
+return
+    categories = {}
+    for key, item in SHOP_ITEMS.items():
+        cat = item.get("category", "متفرقه")
+        if cat not in categories:
+            categories[cat] = []
+        categories[cat].append((key, item))
+    buttons = []
+    for cat, items in categories.items():
+        for key, item in items:
+            icon = item.get('attack_icon', '')
+            buttons.append([InlineKeyboardButton(f"{icon} [{cat}] {item['name']}", callback=f"gift_item_{key}")])
+    buttons.append([InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")])
+    bot.send_message(chat_id, f"🎁 اهدای رایگان به {target['country']}\n\nتجهیزات رو انتخاب کن:", keyboard=InlineKeyboard(buttons))
+def show_gift_items(chat_id, target_id):
+    admin_gift_state[chat_id] = target_id
+    target = data["players"].get(target_id)
+    if not target:
+        bot.send_message(chat_id, "❌ کشور پیدا نشد!")
+        return
+    categories = {}
+    for key, item in SHOP_ITEMS.items():
+        cat = item.get("category", "متفرقه")
+        if cat not in categories:
+            categories[cat] = []
+        categories[cat].append((key, item))
+    buttons = []
+    for cat, items in categories.items():
+        for key, item in items:
+            icon = item.get('attack_icon', '')
+            buttons.append([InlineKeyboardButton(f"{icon} [{cat}] {item['name']}", callback=f"gift_item_{key}")])
+    buttons.append([InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")])
+    bot.send_message(chat_id, f"🎁 اهدای رایگان به {target['country']}\n\nتجهیزات رو انتخاب کن:", keyboard=InlineKeyboard(buttons))
+def show_pay_country_selection(chat_id):
+    alive_players = {uid: p for uid, p in data["players"].items() if p["alive"]}
+    if not alive_players:
+        bot.send_message(chat_id, "❌ هیچ کشور فعالی وجود نداره!")
+        return
+    keyboard = InlineKeyboard([
+        [InlineKeyboardButton(f"{p['country']} | 💵{p['dollars']} | 🪙{p['gold']}", callback=f"pay_country_{uid}")]
+        for uid, p in alive_players.items()
+    ] + [[InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")]])
+    bot.send_message(chat_id, "💰 پرداخت پول\n\nکشور رو انتخاب کن:", keyboard=keyboard)
+def show_change_code_selection(chat_id):
+    """نمایش لیست کشورها برای تغییر کد"""
+    keyboard = InlineKeyboard([
+        [InlineKeyboardButton(f"{country} (کد: {info['code']})", callback=f"changecode_{country}")]
+        for country, info in COUNTRIES.items()
+    ] + [[InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")]])
+    bot.send_message(chat_id, "🔑 تغییر کد کشور\n\nکشور رو انتخاب کن:", keyboard=keyboard)
+
+def send_daily_report():
+    alive = [pl for pl in data["players"].values() if pl["alive"]]
+    if not alive:
+return
+    best_land = max(alive, key=lambda x: x.get("land_power", 0))
+    best_air = max(alive, key=lambda x: x.get("air_power", 0))
+    best_missile = max(alive, key=lambda x: x.get("missiles", 0))
+    best_drone = max(alive, key=lambda x: x.get("drones", 0))
+    best_naval = max(alive, key=lambda x: x.get("naval_power", 0))
+    best_defense = max(alive, key=lambda x: x.get("air_defense", 0))
+    best_pop = max(alive, key=lambda x: x.get("population", 0))
+    best_economy = max(alive, key=lambda x: x.get("dollars", 0))
+    best_oil = max(alive, key=lambda x: x.get("oil", 0))
+msg = "📊 گزارش روزانه Z 📊\n\n"
+    msg += f"⚔️ قدرت زمینی: {best_land['country']}\n"
+    msg += f"✈️ قدرت هوایی: {best_air['country']}\n"
+    msg += f"🚀 موشک: {best_missile['country']}\n"
+    msg += f"🛸 پهپاد: {best_drone['country']}\n"
+    msg += f"🚢 دریایی: {best_naval['country']}\n"
+    msg += f"🛡️ پدافند: {best_defense['country']}\n"
+    msg += f"👥 جمعیت: {best_pop['country']}\n"
+    msg += f"💵 اقتصاد: {best_economy['country']}\n"
+    if best_oil.get("oil", 0) > 0:
+        msg += f"🛢 نفت: {best_oil['country']}\n"
+msg += f"\n⛏️ طلا | 💵 دلار | 👥 +جمعیت"
+    if is_peace_period() and is_game_active():
+        msg += f"\n🕊️ {days_until_war()} روز تا پایان صلح"
+    bot.send_message(CHANNEL_ID, msg)
+
+def notify_player_income(player_id):
+    p = data["players"].get(player_id)
+    if not p or not p["alive"]:
+        return
+    income_gold = p.get("gold_mine", 10) + p.get("income_gold_bonus", 0)
+    income_oil = p.get("income_oil_bonus", 0)
+    income_dollar = 100 + p.get("income_dollar_bonus", 0)
+    fuel_needed = calculate_total_fuel_needed(p)
+    
+    msg = f"📊 گزارش درآمد روزانه 📊\n\n🎖 {p['country']}\n\n"
+    msg += f"💰 درآمدها:\n💵 +{income_dollar} دلار\n🪙 +{income_gold} طلا\n"
+    if income_oil > 0:
+        msg += f"🛢 +{income_oil} بشکه نفت\n"
+    msg += f"👥 +{int(p['population'] * 0.01):,} نفر\n\n"
+    msg += f"🛢 مصرف سوخت: {fuel_needed} بشکه\n🛢 نفت فعلی: {p.get('oil', 0)}"
+    try:
+bot.send_message(player_id, msg)
+    except:
+        pass
+
+def consume_daily_fuel():
+    for player_id, p in data["players"].items():
+        if p["alive"]:
+            fuel_needed = calculate_total_fuel_needed(p)
+            if fuel_needed > 0:
+                p["oil"] = p.get("oil", 0) - fuel_needed
+                if p["oil"] < 0:
+                    p["oil"] = 0
+                    penalty = 0.8
+                    p["land_power"] = int(p.get("land_power", 0) * penalty)
+                    p["air_power"] = int(p.get("air_power", 0) * penalty)
+                    p["naval_power"] = int(p.get("naval_power", 0) * penalty)
+                    try:
+                        bot.send_message(player_id,
+         "⚠️ کمبود سوخت! ۲۰٪ کاهش قدرت!")
+                    except:
+                        pass
+.# ==================== شروع بازی ====================
+@bot.on_text("/start")
+def start(message):
+    chat_id = message.chat_id
+    user_id = str(message.author_id)
+    
+    if user_id in data["players"]:
+        p = data["players"][user_id]
+        if p["alive"]:
+            if not is_game_active():
+                bot.send_message(chat_id,
+                    f"🎖 {p['country']} عزیز، به جنگ جهانی Z خوش آمدی!\n\n"
+                    f"⏳ بازی هنوز شروع نشده.\nمنتظر ادمین باش.\n\n"
+                    f"🎫 کد: {p['code']}\n💵 دلار: {p['dollars']} | 🪙 طلا: {p['gold']}\n"
+                    f"🛢 نفت: {p.get('oil', 0)} | 👥 جمعیت: {p['population']:,}",
+                    keyboard=main_menu(p))
+            else:
+                fuel_needed = calculate_total_fuel_needed(p)
+                bot.send_message(chat_id, 
+                    f"🔥 جنگ جهانی Z\n🎖 {p['country']}\n\n"
+                    f"💵 دلار: {p['dollars']} | 🪙 طلا: {p['gold']}\n"
+                    f"🛢 نفت: {p.get('oil', 0)} (مصرف: {fuel_needed})\n"
+                    f"👥 جمعیت: {p['population']:,} | ⚔️ قدرت: {total_power(p)}\n"
+                    f"🎫 کد: {p['code']}",
+                    keyboard=main_menu(p))
+        else:
+            bot.send_message(chat_id, "💀 کشورت سقوط کرده.")
+        return
+    
+    bot.send_message(chat_id,
+        "🔥 به جنگ جهانی Z خوش آمدی! 🔥\n\n"
+        "🎫 کد ۵ رقمی کشورت رو وارد کن:\n\n"
+        "🌍 ۳۰ کشور منتظر فرماندهان خود هستند!")
+# ==================== مدیریت پیام‌ها ====================
+@bot.on_text()
+def handle_text(message):
+    chat_id = message.chat_id
+    user_id = str(message.author_id)
+    text = message.text.strip()
+    
+    if text == ADMIN_CODE:
+        show_admin_panel(chat_id)
+        return
+# تغییر کد
+    if text.startswith("newcode ") and user_id in admin_change_code_state:
+        country_name = admin_change_code_state.get(user_id)
+        if country_name:
+            new_code = text.replace("newcode ", "").strip()
+            if len(new_code) == 5 and new_code.isdigit() and new_code not in data["used_codes"]:
+                old_code = COUNTRIES[country_name]["code"]
+                if old_code in data["used_codes"]:
+                    data["used_codes"].remove(old_code)
+                data["used_codes"].append(new_code)
+                COUNTRIES[country_name]["code"] = new_code
+                save_data(data)
+                bot.send_message(chat_id, f"✅ کد {country_name} به {new_code} تغییر کرد!")
+admin_change_code_state.pop(user_id, None)
+                show_admin_panel(chat_id)
+            else:
+                bot.send_message(chat_id, "❌ کد نامعتبر یا تکراری! ۵ رقم عددی.")
+        return
+    
+    if text.startswith("pay ") and user_id in admin_pay_state:
+        target_id = admin_pay_state.get(user_id)
+        if target_id:
+            parts = text.split()
+            if len(parts) >= 2:
+                try:
+                    amount = int(parts[1])
+                    currency = parts[2].lower() if len(parts) > 2 else "dollar"
+                    target = data["players"].get(target_id)
+                    if target and target["alive"]:
+                        if currency in ["dollar", "دلار"]:
+                            target["dollars"] += amount
+                            cn = "دلار"
+                        elif currency in ["gold", "طلا"]:
+                            target["gold"] += amount
+                            cn = "طلای"
+                        elif currency in ["oil", "نفت"]:
+                            target["oil"] = target.get("oil", 0) + amount
+cn = "نفت"
+                        else:
+                            target["dollars"] += amount
+                            cn = "دلار"
+                        save_data(data)
+                        bot.send_message(chat_id, f"✅ {amount} {cn} به {target['country']} پرداخت شد!")
+                        bot.send_message(target_id, f"💰 دریافت {amount} {cn} از مدیریت!")
+                        admin_pay_state.pop(user_id, None)
+                        show_admin_panel(chat_id)
+                except:
+                    bot.send_message(chat_id, "❌ مبلغ نامعتبر!")
+        return
+    
+    if data.get("awaiting_announcement") == user_id:
+        p = data["players"].get(user_id)
+        if p and is_game_active():
+            bot.send_message(CHANNEL_ID, f"🔥 {p['country']} 🔥\n\n📜 بیانیه:\n{text}")
+            bot.send_message(chat_id, "✅ منتشر شد.", keyboard=main_menu(p))
+            data["awaiting_announcement"] = None
+            save_data(data)
+        return
+if len(text) == 5 and text.isdigit():
+        for country, info in COUNTRIES.items():
+            if info["code"] == text:
+                if country in data.get("kicked_countries", []):
+                    bot.send_message(chat_id, "🚫 این کشور اخراج شده!")
+                    return
+                if country in [p["country"] for p in data["players"].values()]:
+                    bot.send_message(chat_id, "❌ قبلاً تصاحب شده!")
+                    return
+data["players"][user_id] = {
+                    "country": country, "code": text,
+                    "gold": 100, "dollars": info["dollars"],
+                    "oil": 0, "oil_daily": 0,
+                    "gold_mine": info["gold_mine"],
+                    "population": info["population"],
+                    "income_daily": info["income_daily"],
+                    "items": [], "cargo_planes": 0,
+                    "tanks": 0, "jets": 0, "bombers": 0, "missiles": 0,
+                    "drones": 0, "air_defense": 0, "ships": 0,
+                    "land_power": 100, "air_power": 100,
+                    "naval_power": 100, "missile_power": 100,
+                    "drone_power": 100, "bomb_power": 0, "defense": 100,
+                    "income_gold_bonus": 0, "income_oil_bonus": 0, "income_dollar_bonus": 0,
+                    "alive": True
+                }
+                save_data(data)
+special_msg = "⭐ کشور قدرتمند!" if info["special"] else ""
+                bot.send_message(chat_id,
+                    f"🎉 {country} به جنگ جهانی Z پیوست!\n{special_msg}\n\n"
+                    f"💵 دلار: {info['dollars']:,} | 🪙 طلا: ۱۰۰\n"
+                    f"🛢 نفت: ۰ (پالایشگاه بخر)\n"
+                    f"👥 جمعیت: {info['population']:,}\n"
+                    f"💵 درآمد روزانه: +{info['income_daily']}\n"
+                    f"⛏️ معدن: +{info['gold_mine']} طلا/روز\n"
+                    f"🎫 کد: {text}\n\n"
+                    + ("⏳ منتظر شروع بازی!" if not is_game_active() else "⚔️ آماده نبرد!"),
+                    keyboard=main_menu(data["players"][user_id]))
+                
+                bot.send_message(CHANNEL_ID,
+                    f"🌍 {country} به جنگ Z پیوست! {special_msg}\n👥 {info['population']:,}")
+                return
+        bot.send_message(chat_id, "❌ کد نامعتبر!")
+        return
+p = data["players"].get(user_id)
+    if not p or not p["alive"]:
+        bot.send_message(chat_id, "🎫 اول با کد وارد شو!")
+        return
+    if not is_game_active():
+        bot.send_message(chat_id, "⏳ بازی هنوز شروع نشده!", keyboard=main_menu(p))
+        return
+    
+    bot.send_message(chat_id, "از دکمه‌ها استفاده کن 👆", keyboard=main_menu(p))
+
+# ==================== مدیریت کلیک‌ها ====================
+@bot.on_inline_query()
+def handle_callbacks(message):
+    chat_id = message.chat_id
+    user_id = str(message.author_id)
+    callback = message.data
+    p = data["players"].get(user_id)
+# ===== ادمین =====
+    if callback == "admin_reset_game":
+        # بازنشانی کامل
+        data["players"] = {}
+        data["cargo_flights"] = []
+        data["kicked_countries"] = []
+        data["champion"] = None
+        data["champion_announced"] = False
+        data["game_active"] = False
+        data["game_start_date"] = None
+        data["last_daily_reset"] = ""
+        data["last_oil_reset"] = ""
+        data["used_codes"] = []
+        # تولید دوباره کدها
+        for country in COUNTRIES:
+            COUNTRIES[country]["code"] = generate_unique_code()
+        save_data(data)
+        bot.send_message(chat_id, "✅ بازی کاملاً بازنشانی شد! همه کدها تغییر کردن.")
+        bot.send_message(CHANNEL_ID, "📢 بازی ریست شد.")
+        show_admin_panel(chat_id)
+        return
+if callback == "admin_change_code":
+        show_change_code_selection(chat_id)
+        return
+    
+    if callback.startswith("changecode_"):
+        country_name = callback.replace("changecode_", "")
+        if country_name in COUNTRIES:
+            admin_change_code_state[user_id] = country_name
+            bot.send_message(chat_id,
+                f"🔑 تغییر کد {country_name}\n\n"
+                f"کد فعلی: {COUNTRIES[country_name]['code']}\n\n"
+                "کد جدید ۵ رقمی رو بفرست:\nnewcode 12345",
+                keyboard=InlineKeyboard([[InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")]]))
+        return
+    
+    if callback == "admin_toggle_game":
+        data["game_active"] = not data.get("game_active", False)
+        if data["game_active"]:
+            data["game_start_date"] = datetime.now().strftime("%Y-%m-%d")
+        save_data(data)
+        status = "🎮 بازی شروع شد! ⚔️\n🕊️ ۳ روز صلح" if data["game_active"] else "⏸️ بازی متوقف شد."
+        bot.send_message(CHANNEL_ID, f"📢 {status}")
+        bot.send_message(chat_id, f"✅ {status}")
+        show_admin_panel(chat_id)
+        return
+if callback == "admin_announce_champion":
+        champion = get_champion()
+        if champion:
+            data["champion"] = champion
+            data["champion_announced"] = True
+            save_data(data)
+            bot.send_message(CHANNEL_ID,
+                f"👑 {champion} 👑\n\n🏆 قهرمان جنگ جهانی Z!\n🎉 پیروز میدان نبرد!")
+            bot.send_message(chat_id, f"✅ قهرمان {champion} اعلام شد!")
+        else:
+            bot.send_message(chat_id, "❌ هنوز قهرمانی نیست!")
+        show_admin_panel(chat_id)
+        return
+    
+    if callback == "admin_refresh":
+        show_admin_panel(chat_id)
+        return
+    if callback == "admin_report":
+        send_daily_report()
+        bot.send_message(chat_id, "✅ ارسال شد!")
+        return
+    if callback == "admin_status_report":
+        send_country_status_report()
+        bot.send_message(chat_id, "✅ ارسال شد!")
+return
+    if callback == "admin_gift":
+        show_gift_country_selection(chat_id)
+        return
+    if callback == "admin_pay":
+        show_pay_country_selection(chat_id)
+        return
+    if callback == "admin_kick":
+        alive_players = {uid: p for uid, p in data["players"].items() if p["alive"]}
+        if not alive_players:
+            bot.send_message(chat_id, "❌ هیچ کشوری نیست!")
+            return
+        kick_kb = InlineKeyboard([
+            [InlineKeyboardButton(f"🚫 {p['country']}", callback=f"kick_{uid}")]
+            for uid, p in alive_players.items()
+        ] + [[InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")]])
+        bot.send_message(chat_id, "🚫 کشور رو انتخاب کن:", keyboard=kick_kb)
+        return
+    if callback.startswith("kick_"):
+        target_id = callback.replace("kick_", "")
+        target = data["players"].get(target_id)
+        if target:
+            country_name = target["country"]
+            if "kicked_countries" not in data:
+                data["kicked_countries"] = []
+            data["kicked_countries"].append(country_name)
+return
+    if callback == "admin_gift":
+        show_gift_country_selection(chat_id)
+        return
+    if callback == "admin_pay":
+        show_pay_country_selection(chat_id)
+        return
+    if callback == "admin_kick":
+        alive_players = {uid: p for uid, p in data["players"].items() if p["alive"]}
+        if not alive_players:
+            bot.send_message(chat_id, "❌ هیچ کشوری نیست!")
+            return
+        kick_kb = InlineKeyboard([
+            [InlineKeyboardButton(f"🚫 {p['country']}", callback=f"kick_{uid}")]
+            for uid, p in alive_players.items()
+        ] + [[InlineKeyboardButton("🔙 برگشت", callback="admin_refresh")]])
+        bot.send_message(chat_id, "🚫 کشور رو انتخاب کن:", keyboard=kick_kb)
+        return
+    if callback.startswith("kick_"):
+        target_id = callback.replace("kick_", "")
+        target = data["players"].get(target_id)
+        if target:
+            country_name = target["country"]
+            if "kicked_countries" not in data:
+                data["kicked_countries"] = []
+            data["kicked_countries"].append(country_name)
+if callback.startswith("gift_country_"):
+        target_id = callback.replace("gift_country_", "")
+        show_gift_items(chat_id, target_id)
+        return
+    if callback.startswith("gift_item_"):
+        target_id = admin_gift_state.get(chat_id)
+        if target_id:
+            item_key = callback.replace("gift_item_", "")
+            item = SHOP_ITEMS[item_key]
+            target = data["players"].get(target_id)
+            if target:
+                target["items"].append(item_key)
+                for key, value in item.items():
+                    if key == "power":
+                        for pk, pv in value.items():
+                            pm = {"land":"land_power","air":"air_power","naval":"naval_power","missile":"missile_power","drone":"drone_power","bomb":"bomb_power","defense":"defense","armor":"defense","income_gold":"income_gold_bonus","income_oil":"income_oil_bonus","income_dollar":"income_dollar_bonus"}
+                            if pk in pm:
+                                target[pm[pk]] = target.get(pm[pk], 0) + pv
+                    elif key == "cargo_planes":
+                        target["cargo_planes"] = target.get("cargo_planes", 0) + value
+                    elif key in ["tanks","jets","bombers","missiles","drones","air_defense","ships"]:
+                        target[key] = target.get(key, 0) + value
+save_data(data)
+                bot.send_message(chat_id, f"🎁 اهدا شد!")
+                bot.send_message(target_id, f"🎁 {item['name']} به زرادخانه اضافه شد!")
+        show_admin_panel(chat_id)
+        return
+# ===== بازیکن =====
+    if not p or not p["alive"]:
+        bot.send_message(chat_id, "❌ کشورت نابود شده!")
+        return
+    if not is_game_active():
+        if callback == "inventory":
+            items_list = "\n".join([f"- {SHOP_ITEMS[i].get('attack_icon','')} {SHOP_ITEMS[i]['name']}" for i in p["items"]]) if p["items"] else "خالی"
+            bot.send_message(chat_id,
+                f"📦 {p['country']}\n\n💵 {p['dollars']} | 🪙 {p['gold']}\n"
+                f"🛢 {p.get('oil',0)} | 👥 {p['population']:,}\n🎫 {p['code']}\n\n🎒 {items_list}",
+                keyboard=main_menu(p))
+        else:
+            bot.send_message(chat_id, "⏳ منتظر شروع بازی!", keyboard=main_menu(p))
+        return
+    
+    if callback == "shop":
+        categories = {}
+        for key, item in SHOP_ITEMS.items():
+            cat = item.get("category", "متفرقه")
+            if cat not in categories:
+                categories[cat] = []
+            categories[cat].append((key, item))
+        shop_kb = []
+        for cat, items in categories.items():
+            shop_kb.append([InlineKeyboardButton(f"📂 {cat} ({len(items)})", callback=f"shop_cat_{cat}")])
+        shop_kb.append([InlineKeyboardButton("🔙 برگشت", callback="back")])
+        bot.send_message(chat_id,
+            f"🛒 فروشگاه\n💵 {p['dollars']} | 🛢 {p.get('oil',0)} | 👥 {p['population']:,}",
+            keyboard=InlineKeyboard(shop_kb))
+elif callback.startswith("shop_cat_"):
+        cat = callback.replace("shop_cat_", "")
+        cat_items = [(k, v) for k, v in SHOP_ITEMS.items() if v.get("category") == cat]
+        shop_kb = InlineKeyboard([
+            [InlineKeyboardButton(f"{item.get('attack_icon','')} {item['name']} - 💵{item['price']}", callback=f"buy_{name}")]
+            for name, item in cat_items
+        ] + [[InlineKeyboardButton("🔙 برگشت", callback="shop")]])
+        bot.send_message(chat_id, f"🛒 {cat}\n💵 {p['dollars']}", keyboard=shop_kb)
+    
+    elif callback.startswith("buy_"):
+        item_name = callback.replace("buy_", "")
+        item = SHOP_ITEMS[item_name]
+        pop_cost = item.get("population_cost", 0)
+        if p["dollars"] < item["price"]:
+            bot.send_message(chat_id, "❌ دلار کافی نیست!", keyboard=main_menu(p))
+        elif p["population"] < pop_cost:
+            bot.send_message(chat_id, f"❌ جمعیت کمه!", keyboard=main_menu(p))
+        else:
+p["dollars"] -= item["price"]
+            p["population"] -= pop_cost
+            p["items"].append(item_name)
+            for key, value in item.items():
+                if key == "power":
+                    for pk, pv in value.items():
+                        pm = {"land":"land_power","air":"air_power","naval":"naval_power","missile":"missile_power","drone":"drone_power","bomb":"bomb_power","defense":"defense","armor":"defense","income_gold":"income_gold_bonus","income_oil":"income_oil_bonus","income_dollar":"income_dollar_bonus"}
+                        if pk in pm:
+                            p[pm[pk]] = p.get(pm[pk], 0) + pv
+                elif key == "cargo_planes":
+                    p["cargo_planes"] = p.get("cargo_planes", 0) + value
+                elif key in ["tanks","jets","bombers","missiles","drones","air_defense","ships"]:
+                    p[key] = p.get(key, 0) + value
+            save_data(data)
+            bot.send_message(chat_id, f"✅ {item.get('attack_icon','')} {item['name']} خریداری شد!\n💵 باقی‌مانده: {p['dollars']}", keyboard=main_menu(p))
+    
+    elif callback == "exchange":
+        if p["gold"] < data["exchange_rate"]:
+            bot.send_message(chat_id, "❌ طلا کمه!", keyboard=main_menu(p))
+            return
+exchange_kb = InlineKeyboard([
+            [InlineKeyboardButton("💱 ۲۰ طلا → ۱۰ دلار", callback="ex_20")],
+            [InlineKeyboardButton("💱 ۵۰ طلا → ۲۵ دلار", callback="ex_50")],
+            [InlineKeyboardButton("🔙 برگشت", callback="back")]])
+        bot.send_message(chat_id, f"💱 صرافی\n🪙 {p['gold']} | 💵 {p['dollars']}", keyboard=exchange_kb)
+    
+    elif callback.startswith("ex_"):
+        amount = int(callback.replace("ex_", ""))
+        gold_needed = amount * data["exchange_rate"]
+        if p["gold"] >= gold_needed:
+            p["gold"] -= gold_needed
+            p["dollars"] += amount
+            save_data(data)
+            bot.send_message(chat_id, f"✅ تبدیل شد!", keyboard=main_menu(p))
+    
+    elif callback == "sell_oil":
+        if p.get("oil", 0) >= 10:
+            sell = min(100, p["oil"])
+            p["oil"] -= sell
+            p["dollars"] += sell * 3
+            save_data(data)
+            bot.send_message(chat_id, f"🛢 {sell} بشکه فروخته شد! 💵 +{sell*3}", keyboard=main_menu(p))
+elif callback == "inventory":
+        items_list = "\n".join([f"- {SHOP_ITEMS[i].get('attack_icon','')} {SHOP_ITEMS[i]['name']}" for i in p["items"]]) if p["items"] else "خالی"
+        fuel_needed = calculate_total_fuel_needed(p)
+        bot.send_message(chat_id,
+            f"📦 {p['country']}\n\n💵 {p['dollars']} | 🪙 {p['gold']}\n"
+            f"🛢 {p.get('oil',0)} (مصرف: {fuel_needed})\n👥 {p['population']:,}\n"
+            f"💵 درآمد: +{100 + p.get('income_dollar_bonus',0)}/روز\n"
+            f"🎫 {p['code']}\n\n🎒 {items_list}",
+            keyboard=main_menu(p))
+    
+    elif callback == "attack":
+        if is_peace_period():
+            bot.send_message(chat_id, f"🕊️ صلح! {days_until_war()} روز دیگه", keyboard=main_menu(p))
+            return
+        targets = {uid: tp for uid, tp in data["players"].items() if uid != user_id and tp["alive"]}
+if not targets:
+            bot.send_message(chat_id, "🏆 قهرمانی!", keyboard=main_menu(p))
+            return
+        attack_buttons = [[InlineKeyboardButton(f"⚔️ {tp['country']}", callback=f"select_target_{uid}")] for uid, tp in targets.items()]
+        attack_buttons.append([InlineKeyboardButton("🔙 برگشت", callback="back")])
+        bot.send_message(chat_id, "🎯 هدف:", keyboard=InlineKeyboard(attack_buttons))
+    
+    elif callback == "announce":
+        bot.send_message(chat_id, "📜 متن بیانیه:", keyboard=InlineKeyboard([[InlineKeyboardButton("🔙 برگشت", callback="back")]]))
+        data["awaiting_announcement"] = user_id
+        save_data(data)
+    
+    elif callback == "rankings":
+        alive = [pl for pl in data["players"].values() if pl["alive"]]
+        if not alive:
+            bot.send_message(chat_id, "هیچ کشوری نیست!")
+return
+        msg = "🏆 رتبه‌بندی Z\n\n"
+        for cat, key in [("⚔️ زمینی","land_power"),("✈️ هوایی","air_power"),("🚀 موشک","missile_power"),("🛸 پهپاد","drone_power"),("👥 جمعیت","population"),("💵 اقتصاد","dollars")]:
+            best = max(alive, key=lambda x: x.get(key,0))
+            if key == "population":
+                msg += f"{cat}: {best['country']} ({best[key]:,})\n"
+            else:
+                msg += f"{cat}: {best['country']}\n"
+        bot.send_message(chat_id, msg, keyboard=main_menu(p))
+    
+    elif callback == "world":
+        alive = [pl for pl in data["players"].values() if pl["alive"]]
+        msg = f"🌍 نقشه Z\n🟢 {len(alive)} کشور:\n"
+        for pl in alive[:15]:
+            msg += f"- {pl['country']} | 💪{total_power(pl)} | 👥{pl['population']:,}\n"
+        bot.send_message(chat_id, msg, keyboard=main_menu(p))
+    
+    elif callback == "back":
+        bot.send_message(chat_id, "📋 منوی فرماندهی:", keyboard=main_menu(p))
+# ==================== چک کردن کارگوها ====================
+def check_cargo_arrivals():
+    while True:
+        now = datetime.now()
+        for cargo in data.get("cargo_flights", []):
+            if cargo["status"] == "flying":
+                arrival_time = datetime.strptime(cargo["arrival_datetime"], "%Y-%m-%d %H:%M:%S")
+                if now >= arrival_time:
+                    target = data["players"].get(cargo["to"])
+                    if target and target["alive"]:
+                        target["gold"] += cargo["gold"]
+                        target["oil"] = target.get("oil", 0) + cargo["oil"]
+                        bot.send_message(cargo["to"], f"✅ کارگو رسید!\n🪙 +{cargo['gold']} | 🛢 +{cargo['oil']}")
+                        bot.send_message(CHANNEL_ID, f"✅ کارگو {cargo['from_country']} → {cargo['to_country']}")
+                    cargo["status"] = "arrived"
+        save_data(data)
+        time.sleep(15)
+
+threading.Thread(target=check_cargo_arrivals, daemon=True).start()
+# ==================== ریست روزانه ====================
+def daily_reset():
+    while True:
+        now = datetime.now()
+        today = now.strftime("%Y-%m-%d")
+        
+        if now.hour == 9 and now.minute == 0:
+            if data.get("last_daily_reset") != today:
+                send_country_status_report()
+                if is_game_active():
+                    for player_id, player in data["players"].items():
+                        if player["alive"]:
+                            player["gold"] += player.get("gold_mine", 10) + player.get("income_gold_bonus", 0)
+                            player["dollars"] += player.get("income_daily", 100) + player.get("income_dollar_bonus", 0)
+                            if player.get("income_oil_bonus", 0) > 0:
+                                player["oil"] = player.get("oil", 0) + player.get("income_oil_bonus", 0)
+                            if player["population"] > 0:
+                                player["population"] += int(player["population"] * 0.01)
+                            notify_player_income(player_id)
+                    consume_daily_fuel()
+                    send_daily_report()
+                data["last_daily_reset"] = today
+                save_data(data)
+if now.hour == 21 and now.minute == 0:
+            if data.get("last_oil_reset") != today and is_game_active():
+                for player_id, player in data["players"].items():
+                    if player["alive"] and player.get("income_oil_bonus", 0) > 0:
+                        oil_added = player.get("income_oil_bonus", 0)
+                        player["oil"] = player.get("oil", 0) + oil_added
+                        try:
+                            bot.send_message(player_id, f"🛢 دومین تولید پالایشگاه!\n+{oil_added} بشکه")
+                        except:
+                            pass
+                data["last_oil_reset"] = today
+                save_data(data)
+        
+        time.sleep(60)
+
+threading.Thread(target=daily_reset, daemon=True).start()
+
+print("🔥 جنگ جهانی Z با ۳۰ کشور و ۵ قدرت بزرگ آماده!")
+bot.run()
